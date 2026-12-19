@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Threads • Winter Gold
 // @namespace    maxmossdev
-// @version      4.5.0
+// @version      4.6.0
 // @description  Святкові SVG, хвоя, вогники та прикраси аватарок для Threads.
 // @match        https://www.threads.com/*
 // @match        https://threads.com/*
@@ -23,11 +23,11 @@
     navigation: true, reactions: true, avatars: true,
     pine: true, snowBank: false, snowfall: true, twinkle: true
   };
-  if (self === top && [40,41,42,43,44].includes(window.__nyThreadsVer)) window.__nyStop?.();
-  if (self !== top || !document.body || window.__nyThreadsVer >= 45 ||
+  if (self === top && [40,41,42,43,44,45].includes(window.__nyThreadsVer)) window.__nyStop?.();
+  if (self !== top || !document.body || window.__nyThreadsVer >= 46 ||
       document.getElementById('tw-winter-style')) return;
   if (window.__nyThreadsVer === 31) window.__nyStop?.();
-  window.__nyThreadsVer = 45;
+  window.__nyThreadsVer = 46;
   window.__nyThreads = true;
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -136,8 +136,8 @@
       +path('M6 4.7Q9 2 12 3.2Q15 2.3 18 5.2','none','#ffedb9',2.2),
     repost:path('M3 10A9 9 0 0 1 19.6 6.8H15.7M19.6 6.8 19.2 2.7M21 14A9 9 0 0 1 4.4 17.2H8.3M4.4 17.2 4.8 21.3','none','currentColor',1.9),
     gift:path('M3 8H21V12H3ZM5 12V21H19V12M12 8V21M12 8C1 8 6-4 12 8C18-4 23 8 12 8'),
-    share:path('M2.5 4 21.5 2.5 15 21.5 10 13ZM10 13 21.5 2.5','none','currentColor',1.9),
-    messages:path('M2.5 4 21.5 2.5 15 21.5 10 13ZM10 13 21.5 2.5','none','currentColor',2),
+    share:path('M21.5 2.5 14.7 21.5 10.6 13.4 2.5 9.3Z M10.6 13.4 21.5 2.5','none','currentColor',1.9),
+    messages:path('M21.5 2.5 14.7 21.5 10.6 13.4 2.5 9.3Z M10.6 13.4 21.5 2.5','none','currentColor',2),
     save:path('M5 22V4Q5 2 7 2H17Q19 2 19 4V22L12 17Z')
       +path('M12 6V13M9 8l6 3M9 11l6-3','none','currentColor',1.15),
     more:repeat(3,i=>dot(4+i*8,12,2.1,'currentColor')+
