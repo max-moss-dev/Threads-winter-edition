@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Threads • Winter Gold
 // @namespace    maxmossdev
-// @version      4.9.0
+// @version      4.10.0
 // @description  Святкові SVG, хвоя, вогники та прикраси аватарок для Threads.
 // @match        https://www.threads.com/*
 // @match        https://threads.com/*
