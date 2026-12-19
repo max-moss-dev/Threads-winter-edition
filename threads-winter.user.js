@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Threads • Winter Gold
 // @namespace    maxmossdev
-// @version      4.7.0
+// @version      4.8.0
 // @description  Святкові SVG, хвоя, вогники та прикраси аватарок для Threads.
 // @match        https://www.threads.com/*
 // @match        https://threads.com/*
@@ -23,11 +23,11 @@
     navigation: true, reactions: true, avatars: true,
     pine: true, snowBank: false, snowfall: true, twinkle: true
   };
-  if (self === top && [40,41,42,43,44,45,46].includes(window.__nyThreadsVer)) window.__nyStop?.();
-  if (self !== top || !document.body || window.__nyThreadsVer >= 47 ||
+  if (self === top && [40,41,42,43,44,45,46,47].includes(window.__nyThreadsVer)) window.__nyStop?.();
+  if (self !== top || !document.body || window.__nyThreadsVer >= 48 ||
       document.getElementById('tw-winter-style')) return;
   if (window.__nyThreadsVer === 31) window.__nyStop?.();
-  window.__nyThreadsVer = 47;
+  window.__nyThreadsVer = 48;
   window.__nyThreads = true;
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -62,6 +62,13 @@
       pointer-events:none;object-fit:fill;
     }
     #tw-trim[data-tw-dock-visible] .photo-snow { display:block }
+    #tw-trim[data-tw-dock-visible]::after {
+      content:"";position:absolute;pointer-events:none;
+      top:var(--tw-floor-top,100%);bottom:0;left:50%;
+      width:min(calc(100vw - 32px),440px);transform:translateX(-50%);
+      background:radial-gradient(ellipse 52% 38px at 50% 0,
+        rgba(255,215,146,.19),rgba(255,198,103,.08) 49%,transparent 100%);
+    }
     [data-tw-dock] > .tw-dock-floor {
       position:absolute!important;display:block!important;
       top:100%!important;bottom:auto!important;left:50%!important;
@@ -729,7 +736,7 @@
       box-shadow:0 8px 22px #000a,0 0 12px #ffc56810,inset 0 1px 0 #ffffff19,inset 0 -1px 0 #ffda7c19!important;
       -webkit-backdrop-filter:blur(16px);
       backdrop-filter:blur(16px);
-      bottom:max(48px,calc(env(safe-area-inset-bottom) + 22px))!important;
+      bottom:max(40px,calc(env(safe-area-inset-bottom) + 14px))!important;
       overflow:visible!important;
     }
     [data-tw-dock] {isolation:isolate!important}
@@ -756,7 +763,7 @@
     }
     [data-tw-dock="sticky"] {
       margin-inline:auto!important;
-      margin-bottom:48px!important;
+      margin-bottom:max(40px,calc(env(safe-area-inset-bottom) + 14px))!important;
     }
     :root[data-tw-light] [data-tw-dock] {
       background:rgba(254,252,248,.95)!important;
