@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Threads • Winter Gold
 // @namespace    maxmossdev
-// @version      4.11.0
+// @version      4.12.0
 // @description  Святкові SVG, хвоя, вогники та прикраси аватарок для Threads.
 // @match        https://www.threads.com/*
 // @match        https://threads.com/*
@@ -23,11 +23,11 @@
     navigation: true, reactions: true, avatars: true,
     pine: true, snowBank: false, snowfall: true, twinkle: true
   };
-  if (self === top && [40,41,42,43,44,45,46,47,48,49,50].includes(window.__nyThreadsVer)) window.__nyStop?.();
-  if (self !== top || !document.body || window.__nyThreadsVer >= 51 ||
+  if (self === top && [40,41,42,43,44,45,46,47,48,49,50,51].includes(window.__nyThreadsVer)) window.__nyStop?.();
+  if (self !== top || !document.body || window.__nyThreadsVer >= 52 ||
       document.getElementById('tw-winter-style')) return;
   if (window.__nyThreadsVer === 31) window.__nyStop?.();
-  window.__nyThreadsVer = 51;
+  window.__nyThreadsVer = 52;
   window.__nyThreads = true;
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -88,6 +88,11 @@
     [data-tw-dock] > .tw-dock-floor > img {
       position:absolute;display:block;left:0;top:var(--tw-dock-photo-top,-80px);
       width:100%;height:min(33.333vw,186px);object-fit:fill;pointer-events:none;
+    }
+    /* The native posting toast must remain unobstructed. */
+    :root[data-tw-posting] #tw-trim :is(.tw-floor,.photo-snow,.bank),
+    :root[data-tw-posting] [data-tw-dock] > .tw-dock-floor {
+      display:none!important;
     }
     [data-tw-action-row] {
       display:flex!important;justify-content:space-between!important;align-items:center!important;
@@ -911,8 +916,58 @@
     }).sort((a,b)=>a.getBoundingClientRect().height-b.getBoundingClientRect().height)[0]||null;
   }
 
+  // Detect native posting feedback without moving or modifying the toast.
+  const postingNodes=new Set();
+  const postingText=/^(?:posting(?:\s+(?:your\s+)?(?:post|thread|reply|video|photo))?|posted|post(?:ed)? successfully|uploading(?:\s+(?:video|photo|media))?|sending(?:\s+reply)?|your (?:post|thread|reply) (?:was |is )?(?:posted|published)|(?:couldn['’]t|failed to) post|post failed|публікація|публікуємо|публікується|опублікування|опубліковано|надсилання|завантаження|не вдалося опублікувати|публикация|публикуется|опубликовано|objavljivanje|objavljeno)(?:[.!…\s]*|\s+\d+%)$/iu;
+  function collectPosting(node){
+    if(!node||node.parentElement?.closest?.('[data-tw-art]'))return;
+    if(node.nodeType===3){
+      if(postingText.test(node.textContent.trim()))postingNodes.add(node);
+      return;
+    }
+    if(node.nodeType!==1||node.closest?.('[data-tw-art]'))return;
+    if(!document.createTreeWalker)return;
+    const walker=document.createTreeWalker(node,4);
+    for(let n; (n=walker.nextNode());)
+      if(!n.parentElement?.closest?.('[data-tw-art]')&&postingText.test(n.textContent.trim()))postingNodes.add(n);
+  }
+  function isPostingVisible(node){
+    if(!node.isConnected||!postingText.test(node.textContent.trim()))return false;
+    const bottom=Math.min(innerHeight,(window.visualViewport?.offsetTop||0)+(window.visualViewport?.height||innerHeight));
+    let el=node.parentElement;
+    if(!el)return false;
+    const r=el.getBoundingClientRect();
+    if(r.width<8||r.height<8||r.bottom<bottom*.55||r.top>bottom)return false;
+    for(let depth=0;el&&el!==document.body&&depth<16;depth++,el=el.parentElement){
+      const cs=getComputedStyle(el);
+      if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)===0&&cs.opacity!=='')return false;
+      if(['fixed','sticky'].includes(cs.position)||el.matches?.('[role=status],[role=alert],[aria-live],[role=dialog]'))return true;
+    }
+    return false;
+  }
+  function syncPosting(){
+    let active=false;
+    for(const node of postingNodes){
+      if(!node.isConnected||!postingText.test(node.textContent.trim()))postingNodes.delete(node);
+      else if(isPostingVisible(node))active=true;
+    }
+    const root=document.documentElement;
+    if(active&&!root.hasAttribute('data-tw-posting'))root.setAttribute('data-tw-posting','');
+    else if(!active&&root.hasAttribute('data-tw-posting'))root.removeAttribute('data-tw-posting');
+  }
+  collectPosting(document.body);
+  const postObserver=new MutationObserver(records=>{
+    // Mutation callbacks run before painting, so the floor never covers a new toast.
+    for(const record of records){
+      if(record.type==='characterData')collectPosting(record.target);
+      else if(record.type==='childList')for(const node of record.addedNodes)collectPosting(node);
+    }
+    if(postingNodes.size||document.documentElement.hasAttribute('data-tw-posting'))syncPosting();
+  });
+  postObserver.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-hidden','hidden','style','class']});
   function refresh(){
     timer=0;
+    syncPosting();
     const trim=document.getElementById('tw-trim');
     if(!trim) {
       if(sky) sky.remove();
