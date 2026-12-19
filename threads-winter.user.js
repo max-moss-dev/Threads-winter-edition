@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Threads • Winter Gold
 // @namespace    maxmossdev
-// @version      4.10.0
+// @version      4.11.0
 // @description  Святкові SVG, хвоя, вогники та прикраси аватарок для Threads.
 // @match        https://www.threads.com/*
 // @match        https://threads.com/*
@@ -23,11 +23,11 @@
     navigation: true, reactions: true, avatars: true,
     pine: true, snowBank: false, snowfall: true, twinkle: true
   };
-  if (self === top && [40,41,42,43,44,45,46,47,48,49].includes(window.__nyThreadsVer)) window.__nyStop?.();
-  if (self !== top || !document.body || window.__nyThreadsVer >= 50 ||
+  if (self === top && [40,41,42,43,44,45,46,47,48,49,50].includes(window.__nyThreadsVer)) window.__nyStop?.();
+  if (self !== top || !document.body || window.__nyThreadsVer >= 51 ||
       document.getElementById('tw-winter-style')) return;
   if (window.__nyThreadsVer === 31) window.__nyStop?.();
-  window.__nyThreadsVer = 50;
+  window.__nyThreadsVer = 51;
   window.__nyThreads = true;
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -612,7 +612,7 @@
     const tight=needed>available||cells.some(c=>c.offsetTop>cells[0].offsetTop+18||c.getBoundingClientRect().right>rect.left+available+1);
     const previous=fitHistory.get(row);
     if(tight){
-      row.setAttribute('data-tw-tight','');
+      if(!row.hasAttribute('data-tw-tight'))row.setAttribute('data-tw-tight','');
       fitHistory.set(row,available-needed);
     }else if(previous!==undefined && available-needed>Math.max(16,previous+12)){
       row.removeAttribute('data-tw-tight');
@@ -639,8 +639,8 @@
         if(!known&&Math.max(...ys)-Math.min(...ys)>10)break;
         const cells=[...row.children].filter(x=>x.querySelector('svg[data-tw-reaction]')||x.matches('svg[data-tw-reaction]'));
         if(cells.length<3)continue;
-        row.setAttribute('data-tw-action-row','');
-        for(const cell of cells)cell.setAttribute('data-tw-action-cell','');
+        if(!row.hasAttribute('data-tw-action-row'))row.setAttribute('data-tw-action-row','');
+        for(const cell of cells)if(!cell.hasAttribute('data-tw-action-cell'))cell.setAttribute('data-tw-action-cell','');
         actionRows.add(row);seen.add(row);
         fitActions(row,cells);
         break;
@@ -777,8 +777,8 @@
       border:1px solid rgba(224,225,230,.16)!important;
       background:radial-gradient(ellipse at 14% 55%,#ffd17a14,transparent 30%),radial-gradient(ellipse at 50% 45%,#ffc5680d,transparent 32%),linear-gradient(180deg,#151618,#101113)!important;
       box-shadow:0 8px 22px #000a,0 0 12px #ffc56810,inset 0 1px 0 #ffffff19,inset 0 -1px 0 #ffda7c19!important;
-      -webkit-backdrop-filter:blur(16px);
-      backdrop-filter:blur(16px);
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
       bottom:max(40px,calc(env(safe-area-inset-bottom) + 14px))!important;
       overflow:visible!important;
     }
@@ -829,6 +829,16 @@
   let cleared = new Set(), dock = null, timer = 0;
   let resetBackgrounds = true, base = '';
   let sky = null, dockFloor = null;
+  let dockGeometry = '', sceneColor = '';
+  function setCustom(node,name,value){
+    if(node.style.getPropertyValue(name)!==value)node.style.setProperty(name,value);
+  }
+  function themeSignature(){
+    return [document.documentElement.getAttribute('data-theme'),document.body.getAttribute('data-theme'),
+      document.documentElement.hasAttribute('data-tw-light'),
+      getComputedStyle(document.body).backgroundColor,getComputedStyle(document.documentElement).backgroundColor].join('|');
+  }
+  let lastTheme = themeSignature();
   const skip = '[data-tw-art],header,nav,button,a,[role=button],[role=navigation],[role=banner],[role=dialog],[role=menu],dialog,textarea,[contenteditable=true]';
 
   function opaque(color) {
@@ -861,11 +871,11 @@
     base=base || large[0]?.s.backgroundColor ||
       [document.body,document.documentElement].map(e=>getComputedStyle(e).backgroundColor).find(opaque) ||
       (document.documentElement.hasAttribute('data-tw-light')?'#fff':'#101113');
-    scene.style.backgroundColor=base;
+    if(sceneColor!==base){scene.style.backgroundColor=base;sceneColor=base;}
     for(const {e,s} of surfaces) if(s.backgroundColor===base){
       if(!cleared.has(e)){e.setAttribute('data-tw-clear','');cleared.add(e);}
     }
-    document.body.setAttribute('data-tw-scene','');
+    if(!document.body.hasAttribute('data-tw-scene'))document.body.setAttribute('data-tw-scene','');
   }
 
   function findDock() {
@@ -909,7 +919,7 @@
       sky=null;
       for(const e of cleared)e.removeAttribute('data-tw-clear');
       cleared.clear();
-      dockFloor?.remove();dockFloor=null;
+      dockGeometry='';dockFloor?.remove();dockFloor=null;
       dock?.removeAttribute('data-tw-dock');dock=null;
       document.body.removeAttribute('data-tw-scene');
       scene.style.display='none';resetBackgrounds=true;
@@ -917,7 +927,7 @@
     }
     const canvas=trim.querySelector('canvas.sky')||scene.querySelector('canvas.sky');
     if(canvas){
-      scene.style.display='block';
+      if(scene.style.display!=='block')scene.style.display='block';
       if(canvas!==sky){sky?.remove();sky=canvas;resetBackgrounds=true;}
       if(canvas.parentElement!==scene) scene.append(canvas);
       baseSurfaces();
@@ -930,7 +940,7 @@
     }
     if(dock && (!dock.isConnected||innerWidth>820||
       dock.getBoundingClientRect().bottom<innerHeight-180)){
-      dockFloor?.remove();dockFloor=null;
+      dockGeometry='';dockFloor?.remove();dockFloor=null;
       dock.removeAttribute('data-tw-dock');dock=null;
     }
     if(!dock){
@@ -944,10 +954,13 @@
       const visibleBottom=Math.min(tr.bottom,Math.max(rawBottom,dr.bottom+28));
       // Anchor to the actual dock edge, not the browser's reported page height.
       const floorTop=Math.max(0,Math.min(tr.height,dr.bottom-tr.top-1));
-      trim.setAttribute('data-tw-dock-visible','');
-      trim.style.setProperty('--tw-floor-top',floorTop+'px');
-      trim.style.setProperty('--tw-floor-color',base||'#101113');
-      trim.style.setProperty('--tw-snow-bottom',Math.max(0,tr.bottom-visibleBottom)+'px');
+      const signature=[floorTop,base,visibleBottom,tr.bottom,dr.bottom,innerWidth].join('|');
+      if(dockGeometry===signature && dockFloor?.parentElement===dock && trim.hasAttribute('data-tw-dock-visible'))return;
+      dockGeometry=signature;
+      if(!trim.hasAttribute('data-tw-dock-visible'))trim.setAttribute('data-tw-dock-visible','');
+      setCustom(trim,'--tw-floor-top',floorTop+'px');
+      setCustom(trim,'--tw-floor-color',base||'#101113');
+      setCustom(trim,'--tw-snow-bottom',Math.max(0,tr.bottom-visibleBottom)+'px');
       if(!dockFloor||dockFloor.parentElement!==dock){
         dockFloor?.remove();
         dockFloor=document.createElement('div');
@@ -964,12 +977,12 @@
         }
         dock.append(dockFloor);
       }
-      dockFloor.style.setProperty('--tw-floor-color',base||'#101113');
-      dockFloor.style.setProperty('--tw-dock-floor-height',Math.max(0,tr.bottom-dr.bottom)+'px');
-      dockFloor.style.setProperty('--tw-dock-photo-top',(visibleBottom-dr.bottom-Math.min(innerWidth/3,186))+'px');
+      setCustom(dockFloor,'--tw-floor-color',base||'#101113');
+      setCustom(dockFloor,'--tw-dock-floor-height',Math.max(0,tr.bottom-dr.bottom)+'px');
+      setCustom(dockFloor,'--tw-dock-photo-top',(visibleBottom-dr.bottom-Math.min(innerWidth/3,186))+'px');
     }else{
       trim.removeAttribute('data-tw-dock-visible');
-      dockFloor?.remove();dockFloor=null;
+      dockGeometry='';dockFloor?.remove();dockFloor=null;
     }
   }
   function schedule(){
@@ -979,7 +992,11 @@
     if(records.some(r=>!r.target.closest?.('[data-tw-art]'))) schedule();
   });
   observer.observe(document.body,{childList:true,subtree:true});
-  const themeObserver=new MutationObserver(()=>{resetBackgrounds=true;schedule();});
+  const themeObserver=new MutationObserver(()=>{
+    const next=themeSignature();
+    if(next===lastTheme)return;
+    lastTheme=next;resetBackgrounds=true;schedule();
+  });
   for(const node of [document.body,document.documentElement])
     themeObserver.observe(node,{attributes:true,attributeFilter:['class','style','data-theme','data-tw-light']});
   addEventListener('resize',()=>{resetBackgrounds=true;schedule();},{passive:true});
