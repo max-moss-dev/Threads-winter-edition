@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Threads • Winter Gold
 // @namespace    maxmossdev
-// @version      4.9.0
+// @version      4.10.0
 // @description  Святкові SVG, хвоя, вогники та прикраси аватарок для Threads.
 // @match        https://www.threads.com/*
 // @match        https://threads.com/*
@@ -23,11 +23,11 @@
     navigation: true, reactions: true, avatars: true,
     pine: true, snowBank: false, snowfall: true, twinkle: true
   };
-  if (self === top && [40,41,42,43,44,45,46,47,48].includes(window.__nyThreadsVer)) window.__nyStop?.();
-  if (self !== top || !document.body || window.__nyThreadsVer >= 49 ||
+  if (self === top && [40,41,42,43,44,45,46,47,48,49].includes(window.__nyThreadsVer)) window.__nyStop?.();
+  if (self !== top || !document.body || window.__nyThreadsVer >= 50 ||
       document.getElementById('tw-winter-style')) return;
   if (window.__nyThreadsVer === 31) window.__nyStop?.();
-  window.__nyThreadsVer = 49;
+  window.__nyThreadsVer = 50;
   window.__nyThreads = true;
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -118,6 +118,11 @@
     :is([data-tw-action-cell],button,[role=button]):has(svg[data-tw-reaction="liked"]) :is(span,div,a) {
       color:var(--tw-gold)!important;-webkit-text-fill-color:var(--tw-gold)!important;
     }
+    [data-tw-like-tap], [data-tw-like-tap] :is(span,div,a) {
+      color:var(--tw-gold)!important;-webkit-text-fill-color:var(--tw-gold)!important;
+      transition-property:opacity,transform!important;
+    }
+    [data-tw-like-tap] svg:not([data-tw-icon]) {opacity:0!important}
     .tw-spark {opacity:0}
     @media (prefers-reduced-motion:no-preference) {
       .tw-pop .tw-tree {transform-origin:12px 14px;animation:tw-grow 480ms ease-out both}
@@ -477,13 +482,23 @@
     return false;
   }
   // Play once after a real tap, even if Threads replaces the whole SVG.
-  let pendingLike;
+  let pendingLike, likeHost, likeTimer;
+  function releaseLikeHost(){
+    clearTimeout(likeTimer);
+    likeHost?.removeAttribute('data-tw-like-tap');
+    likeHost=null;
+  }
   function onLikeTap(event){
     const target=event.target.closest?.('[data-tw-action-cell],button,[role=button],svg[data-tw-reaction]');
     const el=target?.matches('svg[data-tw-reaction]')?target:target?.querySelector('svg[data-tw-reaction]');
     if(!el)return;
     pendingLike=null;
-    if(el.dataset.twReaction!=='like'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    releaseLikeHost();
+    if(el.dataset.twReaction!=='like')return;
+    likeHost=el.closest('[data-tw-action-cell]')||el.closest('button,[role=button]')||el;
+    likeHost.setAttribute('data-tw-like-tap','');
+    likeTimer=setTimeout(releaseLikeHost,320);
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const r=el.getBoundingClientRect();
     pendingLike={el,row:el.closest('[data-tw-action-row]'),x:r.left,y:r.top,until:performance.now()+1400};
   }
@@ -661,7 +676,17 @@
     if(current.has(el)) clearIcon(el);
     unpin(el);
   }
+  // Threads may replace the heart before IntersectionObserver delivers its first entry.
+  // Handle just the affected reaction synchronously, before the next browser paint.
   const mo=new MutationObserver(records=>{
+    const urgent=new Set();
+    function prepaint(el){
+      if(el.localName!=='svg'||!el.isConnected||el.ownerSVGElement)return;
+      if(el.dataset.twReaction==='like'||el.dataset.twReaction==='liked'||
+         el.closest('[data-tw-like-tap]')||
+         (likeHost && (el.closest('[data-tw-action-row]') || !likeHost.isConnected)))
+        urgent.add(el);
+    }
     for(const m of records){
       const t=m.target;
       if(m.type==='characterData'){if(t.parentElement?.closest('[data-tw-action-cell]'))queue();continue;}
@@ -669,14 +694,18 @@
       if(m.type==='attributes'){
         if(t===document.body||t===document.documentElement) themeDirty=true;
         if(m.attributeName==='class'||m.attributeName==='style') continue;
-        visit(t,el=>dirty.add(el));
+        visit(t,el=>{dirty.add(el);prepaint(el);});
       }else{
         for(const n of m.removedNodes) visit(n,forget);
-        for(const n of m.addedNodes) visit(n,el=>io.observe(el));
+        for(const n of m.addedNodes) visit(n,el=>{prepaint(el);io.observe(el);});
         const owner=t.closest('svg');
-        if(owner) dirty.add(owner);
+        if(owner){
+          dirty.add(owner);
+          if(!owner.querySelector(':scope > [data-tw-art]'))prepaint(owner);
+        }
       }
     }
+    for(const el of urgent)update(el);
     queue();
   });
   const attrs=['aria-label','aria-pressed','aria-selected','aria-current','href','alt','viewBox','data-tw-dock'];
@@ -693,6 +722,7 @@
   queue();
   window.__nyStop=()=>{
     stopped=true;
+    releaseLikeHost();
     document.removeEventListener('click',onLikeTap,true);
     cancelAnimationFrame(frame);
     io.disconnect();mo.disconnect();tm.disconnect();
