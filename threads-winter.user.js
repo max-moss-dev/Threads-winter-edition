@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Threads • Winter Gold
 // @namespace    maxmossdev
-// @version      4.6.0
+// @version      4.7.0
 // @description  Святкові SVG, хвоя, вогники та прикраси аватарок для Threads.
 // @match        https://www.threads.com/*
 // @match        https://threads.com/*
@@ -23,11 +23,11 @@
     navigation: true, reactions: true, avatars: true,
     pine: true, snowBank: false, snowfall: true, twinkle: true
   };
-  if (self === top && [40,41,42,43,44,45].includes(window.__nyThreadsVer)) window.__nyStop?.();
-  if (self !== top || !document.body || window.__nyThreadsVer >= 46 ||
+  if (self === top && [40,41,42,43,44,45,46].includes(window.__nyThreadsVer)) window.__nyStop?.();
+  if (self !== top || !document.body || window.__nyThreadsVer >= 47 ||
       document.getElementById('tw-winter-style')) return;
   if (window.__nyThreadsVer === 31) window.__nyStop?.();
-  window.__nyThreadsVer = 46;
+  window.__nyThreadsVer = 47;
   window.__nyThreads = true;
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -75,18 +75,52 @@
       width:100%;height:min(33.333vw,186px);object-fit:fill;pointer-events:none;
     }
     [data-tw-action-row] {
-      display:flex!important;justify-content:space-between!important;
-      align-items:center!important;gap:clamp(6px,1.8vw,11px)!important;
-      width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+      display:flex!important;justify-content:space-between!important;align-items:center!important;
+      flex-wrap:wrap!important;gap:2px 6px!important;min-width:0!important;
+      width:100%!important;max-width:min(100%,var(--tw-room,100%))!important;
+      box-sizing:border-box!important;height:auto!important;max-height:none!important;
+      padding-inline:0!important;
     }
     [data-tw-action-row] > [data-tw-action-cell] {
-      flex:0 0 auto!important;min-width:0!important;
+      flex:0 0 auto!important;white-space:nowrap!important;
+      margin-inline:0!important;padding-inline:0!important;
+      width:max-content!important;min-width:32px!important;
     }
-    svg[data-tw-reaction] {width:20px!important;height:20px!important;flex-shrink:0!important}
-    [data-tw-action-row] [data-tw-action-cell] button,
-    [data-tw-action-row] [data-tw-action-cell] [role=button] {
+    svg[data-tw-reaction] {width:var(--tw-size,20px)!important;height:var(--tw-size,20px)!important;flex-shrink:0!important}
+    [data-tw-action-row] [data-tw-action-cell] :is(button,[role=button]) {
       align-items:center!important;min-width:28px!important;
     }
+    [data-tw-action-row][data-tw-tight] {--tw-size:18px;column-gap:4px!important}
+    [data-tw-action-row][data-tw-tight] [data-tw-action-cell] :is(button,[role=button],div,span):has(svg[data-tw-reaction]) {
+      padding-inline:0!important;margin-inline:0!important;min-width:0!important;
+      width:auto!important;column-gap:3px!important;
+    }
+    [data-tw-action-row][data-tw-tight] [data-tw-action-cell] :is(span,div):not(:has(svg)) {
+      font-size:12px!important;letter-spacing:0!important;margin-inline:0!important;padding-inline:0!important;
+    }
+    [data-tw-action-row][data-tw-tight] svg[data-tw-reaction] {margin-inline:0 2px!important}
+    :is([data-tw-action-cell],button,[role=button]):has(svg[data-tw-reaction="liked"]),
+    :is([data-tw-action-cell],button,[role=button]):has(svg[data-tw-reaction="liked"]) :is(span,div,a) {
+      color:var(--tw-gold)!important;-webkit-text-fill-color:var(--tw-gold)!important;
+    }
+    .tw-spark {opacity:0}
+    @media (prefers-reduced-motion:no-preference) {
+      .tw-pop .tw-tree {transform-origin:12px 14px;animation:tw-grow 480ms ease-out both}
+      .tw-pop .tw-spark {animation:tw-starburst 530ms ease-out both;animation-delay:var(--tw-lag)}
+      .tw-pop .tw-star {animation:tw-shine 580ms ease-out}
+    }
+    @keyframes tw-grow {
+      0% {transform:scale(.48) rotate(-12deg);opacity:.3}
+      42% {transform:scale(1.24) rotate(4deg);opacity:1}
+      70% {transform:scale(.94) rotate(-2deg)}
+      100% {transform:scale(1) rotate(0)}
+    }
+    @keyframes tw-starburst {
+      0% {opacity:0;transform:translateY(0)}
+      22% {opacity:1}
+      100% {opacity:0;transform:translateY(-11px)}
+    }
+    @keyframes tw-shine {35% {filter:drop-shadow(0 0 2px #fff3bb);fill:#fff}}
     svg[data-tw-top-native] { color:var(--tw-gold)!important; filter:drop-shadow(0 0 2px #ffc56850) }
     svg[data-tw-top-native] [stroke]:not([stroke="none"]) {stroke:var(--tw-gold)!important}
     svg[data-tw-top-native] [fill]:not([fill="none"]):not([fill="transparent"]) {fill:var(--tw-gold)!important}
@@ -131,7 +165,10 @@
     activity:path('M12 21C9 19 1.7 14 1.7 8.5A5.55 5.55 0 0 1 12 5.6A5.55 5.55 0 0 1 22.3 8.5C22.3 14 15 19 12 21Z'),
     profile:'<circle cx="12" cy="9" r="3.3"/>'+path('M5.8 18C6 12 18 12 18.2 18')+'<image x="-4" y="-4" width="32" height="32" href="'+wreathPhoto+'"/>',
     like:repeat(6,i=>`<g transform="rotate(${60*i} 12 12)">`+path('M12 12V1M8.8 3.6 12 6.2 15.2 3.6')+'</g>'),
-    liked:path('M12 1 19 10H16L21 16H17L22 20H13V23H11V20H2L7 16H3L8 10H5Z','currentColor','currentColor',1),
+    liked:'<g class="tw-tree">'+
+      path('M12 5 18 12H15.8L20 17H17.2L21 21H13.4V23H10.6V21H3L6.8 17H4L8.2 12H6Z','currentColor','currentColor',.65)+
+      '<path class="tw-star" fill="currentColor" stroke="none" d="M12 0 13 2 15.2 2.4 13.6 4 14 6.2 12 5.1 10 6.2 10.4 4 8.8 2.4 11 2Z"/>'+
+      dot(11,10,.88,'#77450f')+dot(14.4,14,.95,'#77450f')+dot(9,17.8,1,'#77450f')+'</g>',
     reply:path('M20.2 16.4 21.3 21 16.4 19.8A9.1 9.1 0 1 1 20.2 16.4Z')
       +path('M6 4.7Q9 2 12 3.2Q15 2.3 18 5.2','none','#ffedb9',2.2),
     repost:path('M3 10A9 9 0 0 1 19.6 6.8H15.7M19.6 6.8 19.2 2.7M21 14A9 9 0 0 1 4.4 17.2H8.3M4.4 17.2 4.8 21.3','none','currentColor',1.9),
@@ -419,6 +456,34 @@
     }
     return false;
   }
+  // Play once after a real tap, even if Threads replaces the whole SVG.
+  let pendingLike;
+  function onLikeTap(event){
+    const target=event.target.closest?.('[data-tw-action-cell],button,[role=button],svg[data-tw-reaction]');
+    const el=target?.matches('svg[data-tw-reaction]')?target:target?.querySelector('svg[data-tw-reaction]');
+    if(!el)return;
+    pendingLike=null;
+    if(el.dataset.twReaction!=='like'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const r=el.getBoundingClientRect();
+    pendingLike={el,row:el.closest('[data-tw-action-row]'),x:r.left,y:r.top,until:performance.now()+1400};
+  }
+  function celebrate(el){
+    const p=pendingLike;
+    if(!p||performance.now()>p.until)return;
+    if(p.el!==el && (!p.row||p.row!==el.closest('[data-tw-action-row]'))){
+      const r=el.getBoundingClientRect();
+      if(Math.hypot(r.left-p.x,r.top-p.y)>16)return;
+    }
+    const group=el.querySelector(':scope > [data-tw-art]');
+    if(!group)return;
+    pendingLike=null;
+    const sparks=svg('g',{'pointer-events':'none'});
+    sparks.innerHTML=repeat(8,i=>`<g transform="rotate(${i*45+20} 12 12)"><path class="tw-spark" style="--tw-lag:${60+i%3*24}ms" d="M12 1L12.7 3 14.3 3.6 12.7 4.2 12 6.2 11.3 4.2 9.7 3.6 11.3 3Z" fill="${i%2?'currentColor':'#fff0c1'}" stroke="none"/></g>`);
+    group.append(sparks);
+    group.classList.add('tw-pop');
+    setTimeout(()=>{sparks.remove();group.classList.remove('tw-pop');},750);
+  }
+  document.addEventListener('click',onLikeTap,true);
   function update(el) {
     if(!el.isConnected||el.closest('[data-tw-art]')||el.ownerSVGElement) return;
     const a=el.closest(control), link=el.closest('a[href]');
@@ -479,6 +544,7 @@
     icon(el,key,'gold');
     if(['like','liked','reply','repost','gift','share','save','saved'].includes(key))
       el.setAttribute('data-tw-reaction',key);
+    if(key==='liked')celebrate(el);
   }
 
   // Обробляємо лише нові вузли та елементи поблизу екрана.
@@ -495,25 +561,53 @@
     document.documentElement.toggleAttribute('data-tw-light',light);
   }
   const actionRows=new Set();
+  const fitHistory=new WeakMap();
+  function fitActions(row,cells){
+    const rect=row.getBoundingClientRect();
+    const edge=row.closest('article,[role=article],main')?.getBoundingClientRect().right;
+    const room=Math.floor(Math.min(innerWidth,edge||innerWidth)-rect.left-12);
+    if(room<100)return;
+    const limit=room+'px';
+    if(row.style.getPropertyValue('--tw-room')!==limit)row.style.setProperty('--tw-room',limit);
+    const available=Math.min(row.clientWidth,room);
+    const needed=cells.reduce((sum,c)=>{
+      const count=(c.textContent||'').trim().replace(/\s/g,'').length;
+      return sum+Math.max(32,20+(count?6+count*8:0));
+    },0)+14*(cells.length-1);
+    const tight=needed>available||cells.some(c=>c.offsetTop>cells[0].offsetTop+18||c.getBoundingClientRect().right>rect.left+available+1);
+    const previous=fitHistory.get(row);
+    if(tight){
+      row.setAttribute('data-tw-tight','');
+      fitHistory.set(row,available-needed);
+    }else if(previous!==undefined && available-needed>Math.max(16,previous+12)){
+      row.removeAttribute('data-tw-tight');
+      fitHistory.delete(row);
+    }
+  }
   function spreadRows(){
+    const seen=new Set();
     for(const row of actionRows) if(!row.isConnected) actionRows.delete(row);
     for(const el of visible){
       if(!el.hasAttribute('data-tw-reaction')||!el.getBoundingClientRect)continue;
       let row=el.parentElement;
       for(let i=0;row&&i<9&&row!==document.body;i++,row=row.parentElement){
+        if(seen.has(row))break;
         if(row.closest('nav,[data-tw-dock],[role=dialog],dialog'))break;
         const icons=[...row.querySelectorAll('svg[data-tw-reaction]')];
         if(icons.length<3)continue;
         if(icons.length>6)break;
         const rect=row.getBoundingClientRect();
-        if(rect.height>60||rect.width<110)break;
+        if(rect.width<110)break;
+        const known=actionRows.has(row);
+        if(!known&&rect.height>60)break;
         const ys=icons.map(x=>{const r=x.getBoundingClientRect();return r.top+r.height/2;});
-        if(Math.max(...ys)-Math.min(...ys)>10)break;
+        if(!known&&Math.max(...ys)-Math.min(...ys)>10)break;
         const cells=[...row.children].filter(x=>x.querySelector('svg[data-tw-reaction]')||x.matches('svg[data-tw-reaction]'));
         if(cells.length<3)continue;
         row.setAttribute('data-tw-action-row','');
         for(const cell of cells)cell.setAttribute('data-tw-action-cell','');
-        actionRows.add(row);
+        actionRows.add(row);seen.add(row);
+        fitActions(row,cells);
         break;
       }
     }
@@ -550,6 +644,7 @@
   const mo=new MutationObserver(records=>{
     for(const m of records){
       const t=m.target;
+      if(m.type==='characterData'){if(t.parentElement?.closest('[data-tw-action-cell]'))queue();continue;}
       if(t.closest('[data-tw-art]')) continue;
       if(m.type==='attributes'){
         if(t===document.body||t===document.documentElement) themeDirty=true;
@@ -565,7 +660,7 @@
     queue();
   });
   const attrs=['aria-label','aria-pressed','aria-selected','aria-current','href','alt','viewBox','data-tw-dock'];
-  mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:attrs});
+  mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});
   const tm=new MutationObserver(()=>{themeDirty=true;queue();});
   for(const node of [document.documentElement,document.body])
     tm.observe(node,{attributeFilter:['class','style','data-theme']});
@@ -578,13 +673,14 @@
   queue();
   window.__nyStop=()=>{
     stopped=true;
+    document.removeEventListener('click',onLikeTap,true);
     cancelAnimationFrame(frame);
     io.disconnect();mo.disconnect();tm.disconnect();
     for(const [target,event] of events) target.removeEventListener(event,event==='load'?onLoad:refresh,true);
     for(const el of current) clearIcon(el);
     for(const el of badges.keys()) unpin(el);
     for(const row of actionRows){
-      row.removeAttribute('data-tw-action-row');
+      row.removeAttribute('data-tw-action-row');row.removeAttribute('data-tw-tight');row.style.removeProperty('--tw-room');
       for(const cell of row.querySelectorAll('[data-tw-action-cell]'))cell.removeAttribute('data-tw-action-cell');
     }
     actionRows.clear();
